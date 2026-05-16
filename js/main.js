@@ -1,12 +1,11 @@
 /**
  * main.js
  * ─────────────────────────────────────────────────────────────
- * Application Controller — wires the UI, algorithm & visualizer
- * Design & Analysis of Algorithms — College Project (CL3)
+ * App controller — wires together UI, algorithm, and visualizer.
  * ─────────────────────────────────────────────────────────────
  */
 
-// ── Character-set definitions ────────────────────────────────
+// ── Character sets ────────────────────────────────────────────
 const CHARSETS = {
   lower:   'abcdefghijklmnopqrstuvwxyz',
   upper:   'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
@@ -14,17 +13,23 @@ const CHARSETS = {
   symbols: '!@#$%^&*()-_=+[]{}|;:,.<>?',
 };
 
-// ── Speed slider: index → delay (ms) ────────────────────────
-const SPEED_MS     = [500, 150, 50, 15, 3];
-const SPEED_LABELS = ['500ms (Slowest)', '150ms', '50ms (Default)', '15ms', '3ms (Fastest)'];
+// ── Speed config: slider index → [delay ms, label] ────────────
+const SPEEDS = [
+  [500, '500 ms / step'],
+  [150, '150 ms / step'],
+  [50,  '50 ms / step' ],
+  [15,  '15 ms / step' ],
+  [3,   '3 ms / step'  ],
+];
 
 // ── DOM refs ──────────────────────────────────────────────────
 const $target    = document.getElementById('targetPassword');
+const $charCount = document.getElementById('charCount');
 const $useLower  = document.getElementById('useLower');
 const $useUpper  = document.getElementById('useUpper');
 const $useDigits = document.getElementById('useDigits');
 const $useSymbols= document.getElementById('useSymbols');
-const $speed     = document.getElementById('speedSlider');
+const $speedSldr = document.getElementById('speedSlider');
 const $speedLbl  = document.getElementById('speedValue');
 
 const $btnStart  = document.getElementById('btnStart');
@@ -36,9 +41,9 @@ const $btnClear  = document.getElementById('btnClearLog');
 const $btnClose  = document.getElementById('btnCloseResult');
 
 // ── App state ─────────────────────────────────────────────────
-let cracker   = null;
-let viz       = new Visualizer();
-let running   = false;
+let cracker = null;
+let running = false;
+const viz   = new Visualizer();
 
 // ─────────────────────────────────────────────────────────────
 // HELPERS
@@ -50,14 +55,19 @@ function buildCharset() {
   if ($useUpper.checked)   cs += CHARSETS.upper;
   if ($useDigits.checked)  cs += CHARSETS.digits;
   if ($useSymbols.checked) cs += CHARSETS.symbols;
-  return cs || CHARSETS.lower; // never return empty
+  return cs || CHARSETS.lower;
 }
 
 function getDelay() {
-  return SPEED_MS[parseInt($speed.value)] ?? 50;
+  return SPEEDS[parseInt($speedSldr.value)]?.[0] ?? 50;
 }
 
-function updateComplexityDisplay() {
+function updateCharCount() {
+  const len = $target.value.trim().length;
+  $charCount.textContent = len === 1 ? '1 char' : `${len} chars`;
+}
+
+function refreshComplexity() {
   const pwd = $target.value.trim() || 'abc';
   const cs  = buildCharset();
   const tmp = new PasswordCracker({ target: pwd, charset: cs });
@@ -72,33 +82,33 @@ function setButtons(state) {
   $btnStop.disabled   = state === 'idle' || state === 'stopped';
 }
 
-function validateAndWarn() {
+function validate() {
   const pwd = $target.value.trim();
-  if (!pwd) { alert('Please enter a target password.'); return false; }
+  if (!pwd) {
+    alert('Enter a target password first.');
+    return false;
+  }
 
   const cs = buildCharset();
   for (const ch of pwd) {
     if (!cs.includes(ch)) {
       alert(
-        `Character "${ch}" is not in the selected charset.\n` +
-        `Please enable the matching charset checkbox or change the password.`
+        `The character "${ch}" is not in the selected character set.\n` +
+        `Enable the matching charset toggle or choose a different password.`
       );
       return false;
     }
   }
 
-  // Big combinatorial warning
-  const n    = cs.length;
-  const L    = pwd.length;
-  const worst = n ** L;
-  if (worst > 5_000_000) {
+  // Warn on very large search spaces
+  const worst = cs.length ** pwd.length;
+  if (worst > 10_000_000) {
     return confirm(
-      `⚠️  Large search space detected!\n\n` +
-      `Charset size (n) : ${n}\n` +
-      `Password length (L): ${L}\n` +
-      `Worst-case combos : ≈ ${(worst / 1e6).toFixed(1)} Million\n\n` +
-      `This may take a very long time at slow speeds.\n` +
-      `Use a fast speed setting or a shorter password.\n\nContinue anyway?`
+      `Large search space detected.\n\n` +
+      `Charset size : ${cs.length}\n` +
+      `Password length : ${pwd.length}\n` +
+      `Worst-case combinations : ≈ ${(worst / 1e6).toFixed(1)}M\n\n` +
+      `Use a faster speed setting to keep the simulation responsive.\nContinue?`
     );
   }
   return true;
@@ -108,9 +118,8 @@ function validateAndWarn() {
 // EVENT HANDLERS
 // ─────────────────────────────────────────────────────────────
 
-/** ▶ START */
 $btnStart.addEventListener('click', () => {
-  if (!validateAndWarn()) return;
+  if (!validate()) return;
 
   const target  = $target.value.trim();
   const charset = buildCharset();
@@ -132,12 +141,11 @@ $btnStart.addEventListener('click', () => {
       running = false;
       viz.setStatus('FOUND');
 
-      // Final slot flash
+      // Flash all slots to found state
       document.querySelectorAll('.slot').forEach(el => {
         el.className = 'slot found';
       });
 
-      // Update the step label
       viz.updateStep({
         ...data,
         type:    'found',
@@ -147,13 +155,16 @@ $btnStart.addEventListener('click', () => {
       setTimeout(() => {
         viz.showResult(data);
         setButtons('stopped');
-      }, 600);
+      }, 500);
     },
 
     onStop: (data) => {
       running = false;
       if (data.reason === 'exhausted') {
-        alert('Password not found in the search space.\nCheck that your charset includes all characters in the password.');
+        alert(
+          'Password not found.\n' +
+          'Make sure all character types in the password are enabled in the charset.'
+        );
         viz.setStatus('IDLE');
         setButtons('idle');
       } else {
@@ -169,21 +180,18 @@ $btnStart.addEventListener('click', () => {
   cracker.start();
 });
 
-/** ⏸ PAUSE */
 $btnPause.addEventListener('click', () => {
   cracker?.pause();
   viz.setStatus('PAUSED');
   setButtons('paused');
 });
 
-/** ▶ RESUME */
 $btnResume.addEventListener('click', () => {
   cracker?.resume();
   viz.setStatus('RUNNING');
   setButtons('running');
 });
 
-/** ⏹ STOP */
 $btnStop.addEventListener('click', () => {
   cracker?.stop();
   running = false;
@@ -191,7 +199,6 @@ $btnStop.addEventListener('click', () => {
   setButtons('stopped');
 });
 
-/** ↺ RESET */
 $btnReset.addEventListener('click', () => {
   cracker?.stop();
   cracker = null;
@@ -199,39 +206,38 @@ $btnReset.addEventListener('click', () => {
   viz.reset();
   viz.setupSlots($target.value.trim().length || 3);
   setButtons('idle');
-  updateComplexityDisplay();
+  refreshComplexity();
 });
 
-/** Clear log button */
-$btnClear.addEventListener('click', () => viz.clearLog());
+$btnClear.addEventListener('click',  () => viz.clearLog());
+$btnClose.addEventListener('click',  () => viz.hideResult());
 
-/** Close result overlay */
-$btnClose.addEventListener('click', () => viz.hideResult());
-
-/** Click outside result box also closes it */
-document.getElementById('resultPanel').addEventListener('click', (e) => {
+// Close result by clicking the overlay backdrop
+document.getElementById('resultPanel').addEventListener('click', e => {
   if (e.target === document.getElementById('resultPanel')) viz.hideResult();
 });
 
-/** Speed slider */
-$speed.addEventListener('input', () => {
-  $speedLbl.textContent = SPEED_LABELS[parseInt($speed.value)];
-  if (cracker) cracker.setDelay(getDelay());
+// Speed slider
+$speedSldr.addEventListener('input', () => {
+  const [delay, label] = SPEEDS[parseInt($speedSldr.value)];
+  $speedLbl.textContent = label;
+  if (cracker) cracker.setDelay(delay);
 });
 
-/** Target input change → rebuild slots & complexity */
+// Password input — update slot display and complexity
 $target.addEventListener('input', () => {
+  updateCharCount();
   if (!running) {
     const len = $target.value.trim().length || 3;
     viz.setupSlots(len);
-    updateComplexityDisplay();
+    refreshComplexity();
   }
 });
 
-/** Charset checkbox changes → update complexity */
+// Charset toggles — update complexity
 [$useLower, $useUpper, $useDigits, $useSymbols].forEach(cb => {
   cb.addEventListener('change', () => {
-    if (!running) updateComplexityDisplay();
+    if (!running) refreshComplexity();
   });
 });
 
@@ -240,11 +246,10 @@ $target.addEventListener('input', () => {
 // ─────────────────────────────────────────────────────────────
 (function init() {
   setButtons('idle');
-  $speedLbl.textContent = SPEED_LABELS[parseInt($speed.value)];
-  viz.setupSlots(3);          // default 3-char slots for "abc"
   viz.setStatus('IDLE');
-  updateComplexityDisplay();
-
-  // Start typing animation hint in the input
+  updateCharCount();
+  viz.setupSlots($target.value.trim().length || 3);
+  $speedLbl.textContent = SPEEDS[parseInt($speedSldr.value)][1];
+  refreshComplexity();
   $target.focus();
 })();

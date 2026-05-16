@@ -3,254 +3,237 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PassCrack — Backtracking Simulation | DAA Project</title>
+  <title>PassCrack — Backtracking Visualizer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-<!-- ════════════════════════════════════════════════
-     HEADER
-     ════════════════════════════════════════════════ -->
-<header>
-  <div class="logo">
-    <span class="logo-bracket">[</span>
-    PASSCRACK
-    <span class="logo-bracket">]</span>
-  </div>
-  <p class="tagline">Password Cracking Simulation via Backtracking Algorithm</p>
-  <span class="header-badge">DAA Lab Project &nbsp;|&nbsp; CL3 &nbsp;|&nbsp; Educational Use Only</span>
-</header>
+<div class="app-layout">
 
-<main>
+  <!-- ─────────────────────────────────────
+       SIDEBAR
+       ───────────────────────────────────── -->
+  <aside class="sidebar">
 
-  <!-- ══════════════════════════════════════════════
-       CONFIGURATION
-       ══════════════════════════════════════════════ -->
-  <section class="panel" id="configPanel">
-    <div class="panel-title">⚙&nbsp; Configuration</div>
+    <div class="sidebar-brand">
+      <div class="wordmark">
+        <span class="wm-a">Pass</span><span class="wm-b">Crack</span>
+      </div>
+      <p class="wm-tag">Backtracking visualizer</p>
+    </div>
 
-    <div class="config-grid">
+    <div class="sidebar-scroll">
 
-      <!-- Target password -->
-      <div>
-        <label class="config-label" for="targetPassword">Target Password</label>
-        <input
-          type="text"
-          id="targetPassword"
-          class="config-input"
-          placeholder="Enter password to crack…"
-          maxlength="8"
-          value="abc"
-          autocomplete="off"
-          spellcheck="false">
-        <span class="config-hint">Keep it ≤ 6 chars for smooth visualization</span>
+      <!-- Password field -->
+      <div class="field">
+        <div class="field-hd">
+          <label class="field-label" for="targetPassword">Target password</label>
+          <span class="field-aside" id="charCount">3 chars</span>
+        </div>
+        <input type="text" id="targetPassword" class="field-input"
+               placeholder="abc" value="abc" maxlength="8"
+               autocomplete="off" spellcheck="false">
+        <p class="field-note">All character types in the password must be enabled below</p>
       </div>
 
-      <!-- Character set -->
-      <div>
-        <label class="config-label">Character Set</label>
-        <div class="charset-opts">
-          <label class="chk-label">
+      <!-- Charset -->
+      <div class="field">
+        <label class="field-label">Character set</label>
+        <div class="toggle-list">
+
+          <label class="toggle-row">
             <input type="checkbox" id="useLower" checked>
-            <span class="chk-box"></span>
-            Lowercase &nbsp;(a–z)
+            <span class="tgl-track"><span class="tgl-thumb"></span></span>
+            <span class="tgl-label">Lowercase <em>a–z</em></span>
           </label>
-          <label class="chk-label">
+
+          <label class="toggle-row">
             <input type="checkbox" id="useUpper">
-            <span class="chk-box"></span>
-            Uppercase &nbsp;(A–Z)
+            <span class="tgl-track"><span class="tgl-thumb"></span></span>
+            <span class="tgl-label">Uppercase <em>A–Z</em></span>
           </label>
-          <label class="chk-label">
+
+          <label class="toggle-row">
             <input type="checkbox" id="useDigits">
-            <span class="chk-box"></span>
-            Digits &nbsp;(0–9)
+            <span class="tgl-track"><span class="tgl-thumb"></span></span>
+            <span class="tgl-label">Digits <em>0–9</em></span>
           </label>
-          <label class="chk-label">
+
+          <label class="toggle-row">
             <input type="checkbox" id="useSymbols">
-            <span class="chk-box"></span>
-            Symbols &nbsp;(!@#$…)
+            <span class="tgl-track"><span class="tgl-thumb"></span></span>
+            <span class="tgl-label">Symbols <em>!@#$…</em></span>
           </label>
+
         </div>
       </div>
 
       <!-- Speed -->
-      <div>
-        <label class="config-label">Simulation Speed</label>
-        <div class="speed-row">
-          <span class="speed-edge">Slow</span>
-          <input type="range" id="speedSlider" class="speed-slider"
-                 min="0" max="4" step="1" value="2">
-          <span class="speed-edge">Fast</span>
+      <div class="field">
+        <div class="field-hd">
+          <label class="field-label" for="speedSlider">Speed</label>
+          <span class="field-aside" id="speedValue">50 ms / step</span>
         </div>
-        <p class="speed-info">Delay: <span id="speedValue">50ms (Default)</span> per step</p>
+        <input type="range" id="speedSlider" class="range-input"
+               min="0" max="4" step="1" value="2">
+        <div class="range-ends"><span>Slow</span><span>Fast</span></div>
       </div>
 
-    </div>
-  </section>
+      <!-- Controls -->
+      <div class="ctrl-stack">
+        <button id="btnStart" class="btn-primary">
+          <svg viewBox="0 0 10 12" fill="currentColor" width="9" height="11">
+            <path d="M0.5 0.5L9.5 6L0.5 11.5V0.5Z"/>
+          </svg>
+          Start
+        </button>
 
-  <!-- ══════════════════════════════════════════════
-       CONTROLS
-       ══════════════════════════════════════════════ -->
-  <div class="controls">
-    <button id="btnStart"  class="btn btn-primary">▶ START</button>
-    <button id="btnPause"  class="btn btn-warning"   disabled>⏸ PAUSE</button>
-    <button id="btnResume" class="btn btn-info"       disabled>▶ RESUME</button>
-    <button id="btnStop"   class="btn btn-danger"     disabled>⏹ STOP</button>
-    <button id="btnReset"  class="btn btn-secondary">↺ RESET</button>
-  </div>
+        <div class="btn-row">
+          <button id="btnPause"  class="btn-ghost" disabled>Pause</button>
+          <button id="btnResume" class="btn-ghost" disabled>Resume</button>
+          <button id="btnStop"   class="btn-ghost btn-danger-ghost" disabled>Stop</button>
+        </div>
 
-  <!-- ══════════════════════════════════════════════
-       STATISTICS
-       ══════════════════════════════════════════════ -->
-  <div class="stats-row">
-    <div class="stat-card">
-      <div class="stat-val" id="statAttempts">0</div>
-      <div class="stat-lbl">Attempts</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-val" id="statBacktracks">0</div>
-      <div class="stat-lbl">Backtracks</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-val" id="statTime">0.00s</div>
-      <div class="stat-lbl">Elapsed</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-val" id="statSpeed">0</div>
-      <div class="stat-lbl">Attempts / sec</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-val" id="statStatus">IDLE</div>
-      <div class="stat-lbl">Status</div>
-    </div>
-  </div>
-
-  <!-- ══════════════════════════════════════════════
-       VISUALIZATION — two panels side by side
-       ══════════════════════════════════════════════ -->
-  <div class="viz-area">
-
-    <!-- Current Attempt Display -->
-    <section class="panel">
-      <div class="panel-title">🔍&nbsp; Current Attempt</div>
-
-      <div class="slots-wrap" id="passwordSlots">
-        <!-- Slots injected by visualizer.setupSlots() -->
+        <button id="btnReset" class="btn-muted">Reset</button>
       </div>
 
-      <div class="attempt-info">
-        <div class="info-row">
-          <span class="lbl">Trying :</span>
-          <span class="current-val" id="currentAttemptText">—</span>
+      <!-- Divider -->
+      <div class="sidebar-divider"></div>
+
+      <!-- Complexity -->
+      <div class="cx-block">
+        <h3 class="cx-heading">Complexity analysis</h3>
+        <dl class="cx-list">
+          <div class="cx-row"><dt>Time</dt>         <dd id="cxTime">—</dd></div>
+          <div class="cx-row"><dt>Space</dt>        <dd id="cxSpace">—</dd></div>
+          <div class="cx-row"><dt>Charset (n)</dt>  <dd id="cxN">—</dd></div>
+          <div class="cx-row"><dt>Password (L)</dt> <dd id="cxL">—</dd></div>
+          <div class="cx-row cx-emphasis"><dt>Worst case</dt><dd id="cxWorst">—</dd></div>
+          <div class="cx-row"><dt>Best case</dt>    <dd id="cxBest">O(1)</dd></div>
+        </dl>
+      </div>
+
+    </div><!-- /sidebar-scroll -->
+
+  </aside>
+
+  <!-- ─────────────────────────────────────
+       MAIN
+       ───────────────────────────────────── -->
+  <div class="main">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="status-pill">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statStatus">IDLE</span>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat-item">
+          <span class="stat-val" id="statAttempts">0</span>
+          <span class="stat-key">Attempts</span>
         </div>
-        <div class="info-row">
-          <span class="lbl">Action :</span>
-          <span class="step-value" id="stepTypeText">—</span>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <span class="stat-val" id="statBacktracks">0</span>
+          <span class="stat-key">Backtracks</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <span class="stat-val" id="statTime">0.00s</span>
+          <span class="stat-key">Elapsed</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <span class="stat-val" id="statSpeed">0</span>
+          <span class="stat-key">/ sec</span>
         </div>
       </div>
+    </div>
+
+    <!-- Visualization grid -->
+    <div class="viz-grid">
+
+      <!-- Current attempt -->
+      <section class="pane">
+        <div class="pane-hd">
+          <span class="pane-title">Current attempt</span>
+        </div>
+
+        <div class="slots-area" id="passwordSlots">
+          <!-- Injected by visualizer.setupSlots() -->
+        </div>
+
+        <div class="attempt-info">
+          <div class="info-row">
+            <span class="info-key">Trying</span>
+            <code class="info-val" id="currentAttemptText">—</code>
+          </div>
+          <div class="info-row">
+            <span class="info-key">Action</span>
+            <span class="info-action" id="stepTypeText">—</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Call stack -->
+      <section class="pane">
+        <div class="pane-hd">
+          <span class="pane-title">Call stack</span>
+          <span class="pane-badge">depth <strong id="stackDepth">0</strong></span>
+        </div>
+
+        <div class="stack-frames" id="stackViz">
+          <p class="stack-empty-msg">No active frames</p>
+        </div>
+
+        <div class="pane-ft">
+          Active char: <code id="currentChar">—</code>
+        </div>
+      </section>
+
+    </div><!-- /viz-grid -->
+
+    <!-- Log -->
+    <section class="log-section">
+      <div class="log-hd">
+        <span class="pane-title">Attempt log</span>
+        <button id="btnClearLog" class="log-clear">Clear</button>
+      </div>
+      <div class="log-body" id="attemptLog"></div>
     </section>
 
-    <!-- Recursive Stack Visualization -->
-    <section class="panel">
-      <div class="panel-title">🌳&nbsp; Recursive Call Stack</div>
+  </div><!-- /main -->
 
-      <div class="stack-body" id="stackViz">
-        <div class="stack-empty">Stack empty — awaiting first recursive call</div>
-      </div>
+</div><!-- /app-layout -->
 
-      <div class="stack-footer">
-        <span>Depth: <strong id="stackDepth">0</strong></span>
-        <span>Active char: <strong id="currentChar">—</strong></span>
-      </div>
-    </section>
-
-  </div>
-
-  <!-- ══════════════════════════════════════════════
-       COMPLEXITY ANALYSIS
-       ══════════════════════════════════════════════ -->
-  <section class="panel">
-    <div class="panel-title">📊&nbsp; Complexity Analysis</div>
-
-    <div class="cx-grid">
-      <div class="cx-item">
-        <div class="cx-key">Time Complexity</div>
-        <div class="cx-val" id="cxTime">—</div>
-      </div>
-      <div class="cx-item">
-        <div class="cx-key">Space Complexity</div>
-        <div class="cx-val" id="cxSpace">—</div>
-      </div>
-      <div class="cx-item">
-        <div class="cx-key">Charset Size (n)</div>
-        <div class="cx-val" id="cxN">—</div>
-      </div>
-      <div class="cx-item">
-        <div class="cx-key">Password Length (L)</div>
-        <div class="cx-val" id="cxL">—</div>
-      </div>
-      <div class="cx-item">
-        <div class="cx-key">Worst-Case Combinations</div>
-        <div class="cx-val" id="cxWorst">—</div>
-      </div>
-      <div class="cx-item">
-        <div class="cx-key">Best Case</div>
-        <div class="cx-val" id="cxBest">O(1)</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ══════════════════════════════════════════════
-       ATTEMPT LOG
-       ══════════════════════════════════════════════ -->
-  <section class="panel">
-    <div class="panel-title">
-      <span>📜&nbsp; Attempt Log</span>
-      <button id="btnClearLog" class="btn-sm">Clear</button>
-    </div>
-    <div class="log-body" id="attemptLog">
-      <!-- Entries appended by visualizer -->
-    </div>
-  </section>
-
-</main>
-
-<!-- ════════════════════════════════════════════════
+<!-- ─────────────────────────────────────
      RESULT OVERLAY
-     ════════════════════════════════════════════════ -->
+     ───────────────────────────────────── -->
 <div class="result-overlay hidden" id="resultPanel">
-  <div class="result-box">
-    <div class="result-icon">✓</div>
-    <div class="result-title">PASSWORD CRACKED!</div>
-    <div class="result-pwd" id="resultPassword"></div>
-    <div class="result-stats">
-      <span>Attempts: <strong id="resultAttempts"></strong></span>
-      <span>Time: <strong id="resultTime"></strong></span>
-      <span>Backtracks: <strong id="resultBacktracks"></strong></span>
+  <div class="result-card">
+    <svg class="result-icon" viewBox="0 0 48 48" fill="none">
+      <circle cx="24" cy="24" r="23" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M14 24.5L20.5 31L34 17" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <p class="result-eyebrow">Password found</p>
+    <div class="result-password" id="resultPassword"></div>
+    <div class="result-meta">
+      <span><label>Attempts</label><strong id="resultAttempts"></strong></span>
+      <span><label>Time</label><strong id="resultTime"></strong></span>
+      <span><label>Backtracks</label><strong id="resultBacktracks"></strong></span>
     </div>
-    <button id="btnCloseResult" class="btn btn-secondary">✕ &nbsp;Close</button>
+    <button id="btnCloseResult" class="result-close">Dismiss</button>
   </div>
 </div>
 
-<!-- ════════════════════════════════════════════════
-     FOOTER
-     ════════════════════════════════════════════════ -->
-<footer>
-  Password Cracking Simulation Tool &nbsp;|&nbsp;
-  Design &amp; Analysis of Algorithms &nbsp;|&nbsp;
-  Backtracking Algorithm &nbsp;|&nbsp;
-  Educational Use Only
-</footer>
-
-<!-- ════════════════════════════════════════════════
-     SCRIPTS  (order matters)
-     ════════════════════════════════════════════════ -->
 <script src="js/backtracking.js"></script>
 <script src="js/visualizer.js"></script>
 <script src="js/main.js"></script>
-
 </body>
 </html>
